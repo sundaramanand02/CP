@@ -1,0 +1,86 @@
+#include <iostream>
+using namespace std;
+
+#define int long long
+
+struct custom_hash{
+    static int prime=2654435761u;
+    static int bigPrime = 1e9+7;
+    int operator()(int key){
+        key=(key%bigPrime+bigPrime)%bigPrime;
+        return key*prime;
+    }
+    int operator()(const string& key){
+        
+        int n=key.length();
+        int ans=0;
+        for(auto it:key){
+            ans=(ans*31 + (it-'a'))%bigPrime;
+        }
+        return ans;
+    }
+};
+
+template <typename K, typename V>
+class HashMap{
+    private :
+    int size;
+    int capacity;
+    custom_hash hasher;
+    vector<list<pair<K,V>>> buckets;
+
+    void rehash(){
+        vector<list<pair<K,V>>> newList(capacity);
+        for(auto &it:buckets){
+            if(it.size()==0) continue;
+            for(auto &it1: it){
+                K key = it1.first;
+                V value=it1.second;
+                int hash = hasher(it1.first)%capacity;
+                newList[hash].push_back({key, value});
+            }
+        }
+        buckets=newList;
+    }
+
+    public :
+
+    HashMap(){
+        capacity=1<<15;
+        size=0;
+        buckets = vector<list<pair<K,V>>>(capacity);
+    }
+
+    int getSize(){
+        return this->size;
+    }
+
+    V& operator[](const K&key){
+        int hash=hasher(key)%capacity;
+        for(auto it=buckets[hash].begin();it!=buckets[hash].end();++it){
+            if(it->first==key) return it->second;
+        }
+        if(size==capacity) capacity*=2, rehash();
+        size++;
+        hash=hasher(key)%capacity;
+        buckets[hash].push_back({key, V()});
+        return (--buckets[hash].end())->second;
+    }
+
+    bool erase(const K& key){
+        int hash=hasher(key)%capacity;
+        for(auto it=buckets[hash].begin();it!=buckets[hash].end();++it){
+            if(it->first==key) {
+                size--;
+                V val=it->second;
+                buckets[hash].erase(it);
+                return true;
+            }
+        }
+        return false;
+    }
+};
+
+int32_t main(){
+
+}
